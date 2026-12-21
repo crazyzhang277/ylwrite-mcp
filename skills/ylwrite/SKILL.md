@@ -5,16 +5,32 @@ description: Upload reference images and generate single or batch AI images (inc
 
 # 阅灵 (/aiImage) MCP 使用指南
 
-使用 `ylwrite-mcp` 提供的工具控制 `https://www.ylwrite.com/aiImage`（直连 `https://api.ylwrite.com/admin-api`）：
+使用 `ylwrite_ylwrite` MCP 工具控制 `https://www.ylwrite.com/aiImage`（直连 `https://api.ylwrite.com/admin-api`）。
 
-1. **检查登录态 / 排障**：遇 401 或首次使用时，先调 `ylwrite_auth_status`（默认向后端校验 Token）。若失效，提示用户在插件/仓库安装目录运行 `npm run login` 手动登录一次；切勿索要明文密码或尝试绕过验证码。
-2. **查看模型与历史**：可先调 `ylwrite_list_models` 查看当前账号可用的 `modelParam`，或调 `ylwrite_list_images` 查看历史记录与远端 OSS URL。
-3. **上传参考图 / 垫图**：需要单独上传本地图片时调用 `ylwrite_upload_image`（`multipart/form-data`，字段 `file`），返回可直接传入 `referenceImages` 的 OSS URL。
-4. **单张纯同步生图 / 改图**：调用 `ylwrite_generate_image`（无 `referenceImages` 走 `/generate`；传入 `referenceImages`（本地路径或 URL）会自动上传并切到 `/edit` 图生图接口，默认自动下载到 `~/.ylwrite-mcp/outputs`）。
-5. **剧本 / 分镜批量生图工作流**：
-   - **第一步（拆解与一致性锁定）**：先从用户剧本中提取角色卡（固定外貌、发型、服饰、年龄、标志配饰）、统一画风/色调/光线基调，以及逐条分镜（景别、构图、动作、表情、环境、情绪）。每条 `prompt` 都必须自带完整的角色与画风描述；若有角色设定图/风格参考图，优先传入 `referenceImages`（批次共用同一本地路径时只会上传一次）。
-   - **第二步（确认提示词清单）**：如果批量超过 `5` 张，或用户只说“参考剧本准备生图”尚未明确确认开跑，先展示精简的分镜清单（序号、短名、比例、提示词摘要、是否垫图、总张数）请用户确认后再提交，避免误扣额度。
-   - **第三步（批量提交）**：调用 `ylwrite_batch_generate_images`，传入有序 `items`（每项带简短 `name` 以便自动生成 `01-女主特写.png` 等有序文件名）、可选 `referenceImages`（批次级或单条级）、统一 `outputDir` 和合理的 `concurrency`（默认 `3`）。超过 `20` 张时按批次分批调用。
-   - **第四步（结果汇报）**：汇总成功/失败条数、本地文件清单；若个别条目失败，只针对失败条目提示用户是否重试，不要重跑整批。
-6. **单独下载**：已有远端图片 URL 时直接调 `ylwrite_download_image` 落盘到本地目录。
-7. **安全边界**：不要在回复或日志中暴露 Cookie / Bearer Token 等凭证。
+## 极速调用原则（避免多余轮次与串行等待）
+
+1. **禁止读取 schema 文件**：下方已给出全部工具完整参数，直接调用 `call_mcp_tool(ServerName: "ylwrite_ylwrite", ...)`，**不要**先读 `mcp/ylwrite_ylwrite/*.json`。
+2. **跳过冗余预检**：生图前**不要**先调 `ylwrite_auth_status` 或 `ylwrite_list_models`——生图接口会自动选择并缓存默认模型，登录失效时会直接返回明确 401 报错。仅在遇到 401 或用户明确要求检查登录/模型时才调用它们。
+3. **2 张及以上必须单次批量调用（传 JSON 字符串）**：宿主对同一 MCP 工具的多次调用会串行排队，且懒加载模式下嵌套对象数组容易被序列化丢弃。**凡是生成 `>=2` 张图，必须合并为 1 次 `ylwrite_batch_generate_images` 调用，并把 `items` 作为 JSON 字符串传入**（服务端内部并发提交、合并 `/page` 轮询、并发落盘，3–5 张图总耗时接近单张）。
+4. **按需轻查历史保一致性**：若用户未指定角色图/分镜版式，允许在提交前做**最多 1 次** `ylwrite_list_images(pageSize: 5, status: 1)`（紧凑输出不落盘）对齐历史画风与避坑要求；用户已指定版式/画风时直接提交，严禁大拉取或翻页。
+5. **画质与提示词不缩水**：默认使用 `quality: "medium"`（除非用户明确要草图才用 `low`），必须完整提取剧本角色细节与避坑要求；批量在 `items` 每项填 `name`、单张传 `fileName` 直接落盘，完成后直接汇报本地路径与远端 URL（除非用户明确要求检查/返修，不额外起质检子 Agent）。
+
+## 工作流
+
+- **单张生图 / 改图**：直接调 `ylwrite_generate_image`（传 `fileName` 省去改名；无 `referenceImages` 走 `/generate`，传本地路径或 URL 自动上传并走 `/edit`）。
+- **剧本 / 分镜批量生图**：
+  1. 提取角色卡（外貌、发型、服饰、年龄、标志配饰）与统一画风/构图规格，每条 `prompt` 自带完整描述；有设定图时传 `referenceImages`（同批共用本地路径仅上传一次）。
+  2. 若超过 `5` 张，或用户仅说“先准备/拆解提示词”未确认开跑，先给精简清单确认后再提交；`<=5` 张且用户已明确要求生成时**直接提交**。
+  3. 1 次调用 `ylwrite_batch_generate_images`（`items` 传 JSON 字符串，默认 `concurrency: 5`；超过 `20` 张分批调用）。
+  4. 汇总成功/失败条数、本地文件链接与远端 URL；个别失败只重试失败项。
+- **登录失效排障（401）**：提示用户在插件/仓库安装目录运行 `npm run login` 手动登录；切勿索要明文密码或绕过验证码，也不在回复中暴露 Token/Cookie。
+
+## Quick Schemas (`ServerName: "ylwrite_ylwrite"`)
+
+- `ylwrite_batch_generate_images`: `{ items: string | Array<{ name?, prompt, model?, aspectRatio?, size?, quality?, count?: 1..4, referenceImages?: string[] }> (1..20, 懒加载优先传 JSON 字符串), model?, aspectRatio?: "16:9"|"9:16"|"1:1"|"4:3"|"3:4"|"3:2"|"2:3" (default "16:9"), size?, quality?: "low"|"medium"|"high" (default "medium"), referenceImages?: string[], outputDir?, download?: boolean (default true), concurrency?: 1..8 (default 5), timeoutSec?: 15..300 (default 180) }`
+- `ylwrite_generate_image`: `{ prompt, model?, aspectRatio? (default "16:9"), size?, quality? (default "medium"), count?: 1..4 (default 1), referenceImages?: string[], outputDir?, fileName?, download?: boolean (default true), timeoutSec?: 15..300 (default 180) }`
+- `ylwrite_list_images`: `{ pageNo?: int>=1 (default 1), pageSize?: 1..50 (default 10), query?: string, status?: int }`
+- `ylwrite_upload_image`: `{ filePath }`
+- `ylwrite_download_image`: `{ url, outputDir?, fileName? }`
+- `ylwrite_list_models`: `{}`
+- `ylwrite_auth_status`: `{ verify?: boolean (default true) }`

@@ -1,0 +1,15 @@
+# 阅灵 (ylwrite_ylwrite) 极速高质量生图规则
+
+收到阅灵生图需求时，**保证完整提示词与画风一致性，同时把提速集中在省去多余轮次与并发提交**：
+
+1. **首轮直调，零多余预检**：**不要**先读 `SKILL.md` 或 `mcp/ylwrite_ylwrite/*.json`；**不要**先调 `ylwrite_auth_status` / `ylwrite_list_models`（生图接口自动选默认模型并缓存，401 会直接报错）。
+2. **风格与画质保底**：
+   - 默认用 `quality: "medium"`（除非用户要草图才用 `low`），**不得为省时间缩水提示词**，必须完整提取剧本中的人种、年龄、体型、脸型、发型、妆容、服饰、标志配饰与避坑约束（如自然肤质、无恐怖谷/畸形手）。
+   - 若用户已明确画风/构图，**第 1 轮直接写好完整提示词并提交**；若用户未指定角色图/分镜版式，允许先做**最多 1 次** `ylwrite_list_images(pageSize: 5, status: 1)`（紧凑输出不落盘）对齐历史定妆版式与避坑要求，再立刻提交（严禁翻页/大拉取）。
+3. **2 张及以上必须单次并发批量**：`<=5` 张且用户已要求生成时直接提交（超过 `5` 张或仅要求先出方案时先给清单确认）。合并为 **1 次** `call_mcp_tool(ServerName: "ylwrite_ylwrite", ToolName: "ylwrite_batch_generate_images")`，且 **`items` 传 JSON 字符串**，服务端并发提交、合并轮询、并发按 `name` 命名落盘。
+4. **单张与收尾**：单张用 `ylwrite_generate_image` 并传 `fileName`；落盘后直接汇报本地路径与 URL，不额外起改名命令或质检子 Agent（用户提出检查或微调时再走 `/edit`）。遇 401 提示在插件/仓库安装目录运行 `npm run login`。
+
+## Quick Schemas (`ServerName: "ylwrite_ylwrite"`)
+- `ylwrite_batch_generate_images`: `{ items: '[{"name":"01-角色","prompt":"..."}]' (JSON string or array, 1..20), model?, aspectRatio? ("16:9"), size?, quality? ("medium"), referenceImages?: string[], outputDir?, download? (true), concurrency? (5, max 8), timeoutSec? (180) }`
+- `ylwrite_generate_image`: `{ prompt, model?, aspectRatio? ("16:9"), size?, quality? ("medium"), count? (1..4), referenceImages?: string[], outputDir?, fileName?, download? (true), timeoutSec? (180) }`
+- `ylwrite_list_images`: `{ pageNo? (1), pageSize? (10), query?, status? }` | `ylwrite_upload_image`: `{ filePath }` | `ylwrite_download_image`: `{ url, outputDir?, fileName? }` | `ylwrite_list_models`: `{}` | `ylwrite_auth_status`: `{ verify? (true) }`
