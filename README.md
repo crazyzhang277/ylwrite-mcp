@@ -1,0 +1,99 @@
+# ylwrite-mcp
+
+控制 [阅灵 — 超级AI智能写作助手](https://www.ylwrite.com/aiImage) 的通用 stdio MCP Server 与 Antigravity 插件（Node.js 18+ / TypeScript）。
+
+支持：登录态校验、可用模型查询、历史分页、参考图上传、文生图 / 图生图编辑（纯同步返回并自动下载到本地）、剧本分镜批量滑动窗口并发生成。
+
+## 环境要求
+
+- Node.js 18+（推荐 Node 22/24）
+- 本机安装 Google Chrome 或 Microsoft Edge（仅首次 `npm run login` 弹窗登录使用，平时纯 HTTP 调用）
+
+## 安装方式
+
+### 1. 作为 Antigravity 插件（推荐）
+
+```bash
+# macOS / Linux
+git clone https://github.com/crazyzhang277/ylwrite-mcp.git ~/.gemini/config/plugins/ylwrite
+cd ~/.gemini/config/plugins/ylwrite
+npm install   # prepare 脚本会自动执行 tsc 构建 dist/
+```
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/crazyzhang277/ylwrite-mcp.git "$env:USERPROFILE\.gemini\config\plugins\ylwrite"
+cd "$env:USERPROFILE\.gemini\config\plugins\ylwrite"
+npm install   # prepare 脚本会自动执行 tsc 构建 dist/
+```
+
+`mcp_config.json` 使用 `${PLUGIN_ROOT}/dist/src/index.js`，无任何硬编码路径，开箱即用。
+
+### 2. 作为通用 stdio MCP Server（Cursor / Claude Desktop / Cline 等）
+
+```bash
+git clone https://github.com/crazyzhang277/ylwrite-mcp.git
+cd ylwrite-mcp
+npm install
+```
+
+在客户端 MCP 配置中添加（将 `<path-to-ylwrite-mcp>` 替换为实际路径）：
+
+```json
+{
+  "mcpServers": {
+    "ylwrite": {
+      "command": "node",
+      "args": ["<path-to-ylwrite-mcp>/dist/src/index.js"]
+    }
+  }
+}
+```
+
+## 首次登录 / 刷新登录态
+
+在安装目录运行：
+
+```bash
+npm run login
+```
+
+1. 在弹出的浏览器中手动输入用户名、密码和验证码完成登录。
+2. 进入 `/aiImage` 后回到终端按 `Enter`（或直接关闭浏览器窗口）。
+3. 凭证自动保存到仓库外的 `~/.ylwrite-mcp/session.json`（已自动过滤 `saved_password` / `saved_username`）。
+
+## MCP 工具
+
+- `ylwrite_auth_status`：检查本地凭证并向后端校验 Token 是否有效（已脱敏）
+- `ylwrite_list_models`：查询可用图像模型和默认比例尺寸映射
+- `ylwrite_list_images`：分页查看历史生图记录与 OSS 图片 URL（支持 `query` 关键词和 `status` 状态过滤）
+- `ylwrite_upload_image`：上传本地参考图（`multipart/form-data`，字段 `file`），返回 OSS URL
+- `ylwrite_download_image`：将图片 URL 下载到本地目录（不向第三方 OSS 发送登录 Token）
+- `ylwrite_generate_image`：纯同步单组生图/改图（默认 `quality: "medium"`，支持自定义 `fileName`；传入 `referenceImages` 自动上传并切到 `/edit`）
+- `ylwrite_batch_generate_images`：按分镜/提示词列表批量同步生图（`items` 支持对象数组或 JSON 字符串；支持批次/单条 `referenceImages` 自动去重上传并走 `/edit`；默认 `quality: "medium"`、滑动窗口并发默认 `5` / 上限 `8`，共用单次 `/page` 轮询，按 `01-名称.png` 有序落盘）
+
+## 对接的接口（`https://api.ylwrite.com/admin-api`）
+
+- `GET /system/auth/get-permission-info`
+- `GET /agent/ai-client-model/query-enabled-image`
+- `GET /biz/ai-image/page?pageNo=1&pageSize=20`
+- `POST /biz/ai-image/upload`
+- `POST /biz/ai-image/generate`
+- `POST /biz/ai-image/edit`
+
+## 环境变量（可选）
+
+- `YLWRITE_SESSION_FILE`：自定义凭证文件路径（默认 `~/.ylwrite-mcp/session.json`）
+- `YLWRITE_OUTPUT_DIR`：自定义图片下载目录（默认 `~/.ylwrite-mcp/outputs`）
+
+## 开发与测试
+
+```bash
+npm run build
+npm test
+```
+
+## 安全说明
+
+- 仓库不包含任何账号密码、Cookie、Bearer Token 或抓包文件（`captured-api-schema.json`、`session.json`、`dist/`、`node_modules/` 均在 `.gitignore` 中）。
+- 本项目依赖阅灵前端非官方内部 HTTP 接口，若站点发版调整接口路径或字段可能需要同步更新。

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "ylwrite": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/dist/src/index.js"
+      ]
+    }
+  }
+}

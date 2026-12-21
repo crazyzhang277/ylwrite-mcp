@@ -1,0 +1,7 @@
+node_modules/
+dist/
+captured-api-schema.json
+session.json
+*.session.json
+.env
+outputs/
