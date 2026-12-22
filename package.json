@@ -1,6 +1,6 @@
 {
   "name": "ylwrite-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Portable MCP server and Antigravity plugin for controlling ylwrite.com (/aiImage) over authenticated HTTP APIs.",
   "type": "module",
   "repository": {
@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "scripts/auto-update-start.mjs",
     "plugin.json",
     "mcp_config.json",
     "rules",
@@ -22,9 +23,10 @@
   "scripts": {
     "build": "tsc",
     "prepare": "npm run build",
-    "start": "node dist/src/index.js",
+    "start": "node scripts/auto-update-start.mjs",
+    "update": "node scripts/auto-update-start.mjs --update-now",
     "login": "npm run build && node dist/scripts/login-capture.js",
-    "test": "npm run build && node --test dist/test/smoke.test.js"
+    "test": "npm run build && node --test dist/test/smoke.test.js test/auto-update.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

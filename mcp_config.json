@@ -3,7 +3,7 @@
     "ylwrite": {
       "command": "node",
       "args": [
-        "${PLUGIN_ROOT}/dist/src/index.js"
+        "${PLUGIN_ROOT}/scripts/auto-update-start.mjs"
       ]
     }
   }

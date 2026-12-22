@@ -27,7 +27,7 @@ cd "$env:USERPROFILE\.gemini\config\plugins\ylwrite"
 npm install   # prepare 脚本会自动执行 tsc 构建 dist/
 ```
 
-`mcp_config.json` 使用 `${PLUGIN_ROOT}/dist/src/index.js`，无任何硬编码路径，开箱即用。
+`mcp_config.json` 使用 `${PLUGIN_ROOT}/scripts/auto-update-start.mjs`，无任何硬编码路径，开箱即用且支持启动时后台无感自动更新。
 
 ### 2. 作为通用 stdio MCP Server（Cursor / Claude Desktop / Cline 等）
 
@@ -44,7 +44,7 @@ npm install
   "mcpServers": {
     "ylwrite": {
       "command": "node",
-      "args": ["<path-to-ylwrite-mcp>/dist/src/index.js"]
+      "args": ["<path-to-ylwrite-mcp>/scripts/auto-update-start.mjs"]
     }
   }
 }
@@ -81,8 +81,21 @@ npm run login
 - `POST /biz/ai-image/generate`
 - `POST /biz/ai-image/edit`
 
+## 自动无感更新
+
+通过 `scripts/auto-update-start.mjs` 启动 MCP 时（`mcp_config.json` 已默认接入）：
+
+- **零启动阻塞**：立即拉起 `dist/src/index.js`（不影响 MCP `initialize` 速度），同时在后台静默拉起一次独立更新检查（不污染 `stdout` JSON-RPC 协议）。
+- **安全护栏**：每 `10` 分钟最多检查一次；仅在工作区干净（无本地未提交改动）时执行 `git pull --ff-only`；加锁防并发；`package.json` / `package-lock.json` 变更才执行 `npm install`，源码变更才执行 `npm run build`。
+- **生效时机**：拉取完成后，下次重启桌面端或刷新插件即加载新版代码、`rules/AGENTS.md` 和 `SKILL.md`。
+- **日志**：`~/.ylwrite-mcp/update.log`。
+- **手动立即更新**：`npm run update`。
+- **关闭自动更新**：设置环境变量 `YLWRITE_AUTO_UPDATE=0`。
+
 ## 环境变量（可选）
 
+- `YLWRITE_AUTO_UPDATE`：设为 `0` 关闭自动后台更新（默认开启）
+- `YLWRITE_STATE_DIR`：自定义更新状态与日志目录（默认 `~/.ylwrite-mcp`）
 - `YLWRITE_SESSION_FILE`：自定义凭证文件路径（默认 `~/.ylwrite-mcp/session.json`）
 - `YLWRITE_OUTPUT_DIR`：自定义图片下载目录（默认 `~/.ylwrite-mcp/outputs`）
 
