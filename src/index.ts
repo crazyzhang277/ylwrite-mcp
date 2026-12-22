@@ -6,7 +6,7 @@ import { registerTools } from "./tools/register.js";
 async function main() {
   const server = new McpServer({
     name: "ylwrite-mcp",
-    version: "0.5.4",
+    version: "0.6.0",
   });
 
   registerTools(server);
