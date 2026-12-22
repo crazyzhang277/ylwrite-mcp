@@ -1,6 +1,6 @@
 {
   "name": "ylwrite-mcp",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Portable MCP server and Antigravity plugin for controlling ylwrite.com (/aiImage) over authenticated HTTP APIs.",
   "type": "module",
   "repository": {

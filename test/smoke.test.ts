@@ -87,6 +87,7 @@ test("sanitize helpers redact headers, tokens, passwords, and query secrets", ()
 test("sanitizeFileName prevents path traversal", () => {
   assert.equal(sanitizeFileName("../../evil?.png", ".png"), "evil_.png");
   assert.equal(sanitizeFileName("cover", ".webp"), "cover.webp");
+  assert.equal(sanitizeFileName("第1.5幕-特写", ".png"), "第1.5幕-特写.png");
   assert.throws(() => sanitizeFileName("..", ".png"));
 });
 
@@ -253,7 +254,7 @@ test("batchGenerateImagesSync limits concurrency, isolates failures, and names f
         { name: "女主特写", prompt: "shot-1" },
         { name: "雨夜街道", prompt: "shot-2" },
         { name: "敏感词测试", prompt: "bad-submit" },
-        { name: "尾声全景", prompt: "shot-4" },
+        { name: "04-尾声全景", prompt: "shot-4" },
       ],
     },
     { pollIntervalMs: 1, sleep: async () => {} },

@@ -221,5 +221,6 @@ export function sanitizeFileName(requested: string | undefined, fallbackExt: str
   if (!base || base === "." || base === "..") {
     throw new Error(`Invalid fileName: ${requested}`);
   }
-  return path.extname(base) ? base : `${base}${fallbackExt}`;
+  const ext = path.extname(base);
+  return /^\.(png|jpe?g|webp|gif|bmp)$/i.test(ext) ? base : `${base}${fallbackExt}`;
 }

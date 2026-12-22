@@ -392,7 +392,10 @@ function buildOrderedBaseName(index: number, name?: string, total = 1): string {
     .replace(/[<>:"/\\|?*\x00-\x1f\s]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  return slug ? `${prefix}-${slug}` : prefix;
+  if (!slug) return prefix;
+  // Avoid double prefixes like "03-03-foo" when caller already numbered `name`.
+  if (/^\d{1,3}[-_.]/.test(slug)) return slug;
+  return `${prefix}-${slug}`;
 }
 
 /**
