@@ -6,7 +6,8 @@ export const DEFAULT_ORIGIN = "https://www.ylwrite.com";
 export const DEFAULT_API_ORIGIN = "https://api.ylwrite.com";
 export const SESSION_DIR = path.join(os.homedir(), ".ylwrite-mcp");
 export const SESSION_FILE = process.env.YLWRITE_SESSION_FILE || path.join(SESSION_DIR, "session.json");
-export const DEFAULT_OUTPUT_DIR = process.env.YLWRITE_OUTPUT_DIR || path.join(SESSION_DIR, "outputs");
+export const DEFAULT_OUTPUT_DIR =
+  process.env.YLWRITE_OUTPUT_DIR || path.join(os.homedir(), "Downloads");
 
 export interface StoredCookie {
   name: string;

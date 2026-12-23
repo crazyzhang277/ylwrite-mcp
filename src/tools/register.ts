@@ -194,7 +194,7 @@ export function registerTools(server: McpServer, client = new YlwriteClient()): 
     "将指定图片 URL 下载到本地输出目录，返回本地路径和字节数。",
     {
       url: z.string().url().describe("图片 HTTP/HTTPS URL"),
-      outputDir: z.string().optional().describe("可选，本地保存目录（默认 ~/.ylwrite-mcp/outputs）"),
+      outputDir: z.string().optional().describe("可选，本地保存目录（默认系统下载目录 ~/Downloads）"),
       fileName: z.string().optional().describe("可选，自定义文件名（自动防止路径穿越）"),
     },
     async ({ url, outputDir, fileName }) => {
@@ -227,7 +227,7 @@ export function registerTools(server: McpServer, client = new YlwriteClient()): 
         .array(z.string().min(1))
         .optional()
         .describe("可选，参考图列表（支持本地文件路径自动上传，或已上传的 HTTP/HTTPS URL）；传值时自动切换为 /edit 图生图接口"),
-      outputDir: z.string().optional().describe("可选，图片自动下载目录（默认 ~/.ylwrite-mcp/outputs）"),
+      outputDir: z.string().optional().describe("可选，图片自动下载目录（默认系统下载目录 ~/Downloads）"),
       fileName: z.string().optional().describe("可选，自定义本地保存文件名（如 01-新娘）"),
       download: z.boolean().default(true).describe("是否自动下载到本地目录（默认 true）"),
       timeoutSec: z.number().int().min(15).max(300).default(180).describe("同步等待超时秒数（默认 180）"),
@@ -259,7 +259,7 @@ export function registerTools(server: McpServer, client = new YlwriteClient()): 
         .array(z.string().min(1))
         .optional()
         .describe("可选，批次共用参考图列表（本地路径只上传一次并复用到本批所有条目，自动走 /edit）"),
-      outputDir: z.string().optional().describe("可选，统一输出目录（默认 ~/.ylwrite-mcp/outputs）"),
+      outputDir: z.string().optional().describe("可选，统一输出目录（默认系统下载目录 ~/Downloads）"),
       download: z.boolean().default(true).describe("是否自动下载到本地目录（默认 true）"),
       concurrency: z.number().int().min(1).max(8).default(5).describe("并发在途任务数（默认 5，上限 8）"),
       timeoutSec: z.number().int().min(15).max(300).default(180).describe("单条任务同步等待超时秒数（默认 180）"),

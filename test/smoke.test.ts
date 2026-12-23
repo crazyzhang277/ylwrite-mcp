@@ -17,7 +17,7 @@ import {
 } from "../src/modules/ai-image.js";
 import { loadReferenceKeys, searchReferences } from "../src/modules/references.js";
 import { parseBatchItems } from "../src/tools/register.js";
-import { buildCookieHeader, loadSession, saveSession, summarizeSession } from "../src/session.js";
+import { DEFAULT_OUTPUT_DIR, buildCookieHeader, loadSession, saveSession, summarizeSession } from "../src/session.js";
 
 test("session save/load/summarize masks secrets and filters expired cookies", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "ylwrite-test-"));

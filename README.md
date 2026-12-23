@@ -100,7 +100,7 @@ npm run login
 - `YLWRITE_SESSION_FILE`：自定义凭证文件路径（默认 `~/.ylwrite-mcp/session.json`）
 - `YLWRITE_CONFIG_FILE`：自定义参考图 API 配置文件路径（默认 `~/.ylwrite-mcp/config.json`，支持 `unsplashAccessKey` / `pexelsApiKey` / `pixabayApiKey`）
 - `UNSPLASH_ACCESS_KEY` / `PEXELS_API_KEY` / `PIXABAY_API_KEY`：可选图库免费 API Key（环境变量优先于 `config.json`；不配 Key 也可直接用免 Key 的 `openverse` 和 `wikimedia`）
-- `YLWRITE_OUTPUT_DIR`：自定义图片下载目录（默认 `~/.ylwrite-mcp/outputs`）
+- `YLWRITE_OUTPUT_DIR`：自定义图片下载目录（默认系统下载目录 `~/Downloads`；按工作流规范自动归入 `角色/`、`场景/`、`道具/` 子目录）
 
 ## 开发与测试
 
