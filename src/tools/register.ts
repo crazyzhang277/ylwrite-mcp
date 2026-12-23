@@ -153,12 +153,15 @@ export function registerTools(server: McpServer, client = new YlwriteClient()): 
 
   server.tool(
     "ylwrite_search_references",
-    "通过 Pexels / Unsplash 官方 API 按人设或风格关键词搜索高清参考图（免爬虫风控，用于挑图与多图融脸生成原创角色母图）。需配置 PEXELS_API_KEY 或 UNSPLASH_ACCESS_KEY（环境变量或 ~/.ylwrite-mcp/config.json）。",
+    "按人设/建筑/道具关键词搜索高清参考图（用于挑图与多图融脸）。支持 Unsplash / Pexels / Pixabay（需 Key）以及免 Key 的 Openverse / Wikimedia Commons（历史建筑、复古家具、文物道具极好用）；provider='auto' 优先已配 Key 的图库，无 Key 时自动回退到免 Key 的 Openverse。",
     {
       query: z.string().min(1).describe("搜索关键词（英文效果最佳，如 asian woman 28yo bob hair editorial portrait）"),
-      provider: z.enum(["auto", "pexels", "unsplash"]).default("auto").describe("图库来源（默认 auto，优先 Pexels）"),
+      provider: z
+        .enum(["auto", "unsplash", "pexels", "pixabay", "openverse", "wikimedia"])
+        .default("auto")
+        .describe("图库来源（默认 auto；免 Key 可直接选 openverse 或 wikimedia）"),
       perPage: z.number().int().min(1).max(20).default(6).describe("返回条数（默认 6，上限 20）"),
-      orientation: z.enum(["portrait", "landscape", "square"]).optional().describe("可选，构图方向（人像参考推荐 portrait）"),
+      orientation: z.enum(["portrait", "landscape", "square"]).optional().describe("可选，构图方向（人像参考推荐 portrait；wikimedia 不筛方向）"),
     },
     async (input) => {
       try {

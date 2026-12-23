@@ -1,8 +1,8 @@
 {
   "name": "ylwrite",
   "displayName": "阅灵 AI 生图",
-  "version": "0.7.0",
-  "description": "Control ylwrite.com (/aiImage) via an authenticated HTTP MCP server with Pexels/Unsplash reference search & face-blend guidance, reference image upload, text-to-image, image-to-image edit, scene master plates, prop master three-views, batch script-to-storyboard generation, history listing, model discovery, and auto-download.",
+  "version": "0.8.0",
+  "description": "Control ylwrite.com (/aiImage) via an authenticated HTTP MCP server with multi-library reference search (Unsplash/Pexels/Pixabay + zero-key Openverse/Wikimedia) & face-blend guidance, reference image upload, text-to-image, image-to-image edit, scene master plates, prop master three-views, batch script-to-storyboard generation, history listing, model discovery, and auto-download.",
   "suggestedPrompts": [
     "根据这段剧本拆解分镜提示词，用阅灵批量生成 16:9 图片并按顺序保存到本地",
     "用这张参考图在阅灵 /aiImage 上生成新画面并保存到本地",

@@ -30,7 +30,7 @@ description: Upload reference images and generate single or batch AI images (inc
   - **分区打光**：左区胸像用柔和定向主光保立体五官，右区三视图用均匀正交平光保比例与抠图干净。
   - **景别裁剪**：后续写手部/眼神特写分镜时**不要塞入全身服饰描述**，防止模型强行塞全身破坏构图。
 - **找参考图融脸 → 原创角色母图**：
-  1. 根据人设提取英文关键词（年龄/人种/脸型/发型/气质/光影），调用 `ylwrite_search_references`（默认 `perPage: 6`，人像用 `orientation: "portrait"`），列出候选图链接与简述**请用户挑选 2–3 张**（若未配置图库 API Key，提示用户在 `~/.ylwrite-mcp/config.json` 填 `pexelsApiKey` 或 `unsplashAccessKey`，或直接发本地参考图/URL）。
+  1. 根据人设/场景/道具提取英文关键词，调用 `ylwrite_search_references`（默认 `perPage: 6`，人像用 `orientation: "portrait"`；支持 `unsplash` / `pexels` / `pixabay` 以及免 Key 的 `openverse` / `wikimedia`——古建/复古家具/文物道具优先 `wikimedia`），列出候选图链接与简述**请用户挑选 2–3 张**。
   2. 用 `ylwrite_download_image` 将选中参考图按有序短名（如 `ref-01-骨相`）下载到本地，避免远程链接失效或被防盗链拦截。
   3. 调 `ylwrite_generate_image` 将这 2–3 张图传入 `referenceImages` 走 `/edit`，**拆解特征融合成全新原创角色**（严禁单图照搬真人/明星脸）：`图1=提取眉眼与脸型骨相，图2=提取发型与发色，图3=提取气质与服装剪影；自然融合为一名全新原创角色，输出 16:9 纯白实色不透明背景（#FFFFFF）左胸像 + 右全身三视图`。
 - **场景图 / 场景母图（空镜参考图）**：
@@ -60,7 +60,7 @@ description: Upload reference images and generate single or batch AI images (inc
 - `ylwrite_generate_image`: `{ prompt, model?, aspectRatio? (default "16:9"), size?, quality? (default "medium"), count?: 1..4 (default 1), referenceImages?: string[], outputDir?, fileName?, download?: boolean (default true), timeoutSec?: 15..300 (default 180) }`
 - `ylwrite_list_images`: `{ pageNo?: int>=1 (default 1), pageSize?: 1..50 (default 10), query?: string, status?: int }`
 - `ylwrite_upload_image`: `{ filePath }`
-- `ylwrite_search_references`: `{ query, provider?: "auto"|"pexels"|"unsplash" (default "auto"), perPage?: 1..20 (default 6), orientation?: "portrait"|"landscape"|"square" }`
+- `ylwrite_search_references`: `{ query, provider?: "auto"|"unsplash"|"pexels"|"pixabay"|"openverse"|"wikimedia" (default "auto"), perPage?: 1..20 (default 6), orientation?: "portrait"|"landscape"|"square" }`
 - `ylwrite_download_image`: `{ url, outputDir?, fileName? }`
 - `ylwrite_list_models`: `{}`
 - `ylwrite_auth_status`: `{ verify?: boolean (default true) }`

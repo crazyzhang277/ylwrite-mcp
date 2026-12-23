@@ -437,8 +437,12 @@ test("listImageModels caches per client and generateImageSync forwards custom fi
 
 test("searchReferences queries Pexels and Unsplash APIs and handles missing keys", async () => {
   await assert.rejects(
-    searchReferences({ query: "portrait" }, { keys: {} }),
+    searchReferences({ query: "portrait", provider: "pexels" }, { keys: {} }),
     /PEXELS_API_KEY/,
+  );
+  await assert.rejects(
+    searchReferences({ query: "portrait", provider: "pixabay" }, { keys: {} }),
+    /PIXABAY_API_KEY/,
   );
 
   const pexelsCalls: Array<{ url: string; auth: string }> = [];
@@ -522,4 +526,74 @@ test("searchReferences queries Pexels and Unsplash APIs and handles missing keys
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("searchReferences supports Pixabay, Wikimedia, Openverse, and zero-key auto fallback", async () => {
+  let seenUrl = "";
+  const pixabayRes = await searchReferences(
+    { query: "vintage lamp", provider: "pixabay", perPage: 1, orientation: "landscape" },
+    {
+      keys: { pixabayApiKey: "pb-key" },
+      fetchImpl: (async (url: string | URL) => {
+        seenUrl = String(url);
+        return new Response(
+          JSON.stringify({
+            totalHits: 20,
+            hits: [
+              { id: 1, tags: "lamp", user: "C", imageWidth: 800, imageHeight: 600, webformatURL: "https://pb/w.jpg", largeImageURL: "https://pb/l.jpg", pageURL: "https://pixabay.com/1" },
+              { id: 2, tags: "lamp2", user: "D", imageWidth: 800, imageHeight: 600, webformatURL: "https://pb/w2.jpg", largeImageURL: "https://pb/l2.jpg", pageURL: "https://pixabay.com/2" },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(pixabayRes.provider, "pixabay");
+  assert.match(seenUrl, /per_page=3/);
+  assert.match(seenUrl, /orientation=horizontal/);
+  assert.equal(pixabayRes.items.length, 1);
+
+  const wikiRes = await searchReferences(
+    { query: "jade pendant", provider: "wikimedia", perPage: 2 },
+    {
+      keys: {},
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            query: {
+              pages: {
+                "1": { pageid: 1, title: "File:Bad.svg", imageinfo: [{ url: "https://w/b.svg", mime: "image/svg+xml" }] },
+                "2": { pageid: 2, title: "File:Jade.jpg", imageinfo: [{ url: "https://w/j.jpg", thumburl: "https://w/jt.jpg", width: 1200, height: 900, mime: "image/jpeg", descriptionurl: "https://commons.wikimedia.org/wiki/File:Jade.jpg" }] },
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        )) as typeof fetch,
+    },
+  );
+  assert.equal(wikiRes.provider, "wikimedia");
+  assert.equal(wikiRes.items.length, 1);
+  assert.equal(wikiRes.items[0].title, "Jade.jpg");
+
+  let ovUrl = "";
+  const ovRes = await searchReferences(
+    { query: "diner", provider: "auto", orientation: "portrait" },
+    {
+      keys: {},
+      fetchImpl: (async (url: string | URL) => {
+        ovUrl = String(url);
+        return new Response(
+          JSON.stringify({
+            result_count: 5,
+            results: [{ id: "o1", title: "retro diner", creator: "E", width: 600, height: 900, url: "https://o/1.jpg", thumbnail: "https://o/t1.jpg", foreign_landing_url: "https://o/p1" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(ovRes.provider, "openverse");
+  assert.match(ovUrl, /aspect_ratio=tall/);
+  assert.equal(ovRes.items[0].title, "retro diner");
 });
