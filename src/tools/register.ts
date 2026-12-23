@@ -13,6 +13,7 @@ import {
   verifyAuth,
   type BatchImageItemInput,
 } from "../modules/ai-image.js";
+import { searchReferences } from "../modules/references.js";
 import { summarizeSession } from "../session.js";
 
 const batchItemSchema = z.object({
@@ -144,6 +145,25 @@ export function registerTools(server: McpServer, client = new YlwriteClient()): 
             promptPreview: it.prompt ? it.prompt.slice(0, 80) : "",
           })),
         });
+      } catch (err) {
+        return errText(err);
+      }
+    },
+  );
+
+  server.tool(
+    "ylwrite_search_references",
+    "通过 Pexels / Unsplash 官方 API 按人设或风格关键词搜索高清参考图（免爬虫风控，用于挑图与多图融脸生成原创角色母图）。需配置 PEXELS_API_KEY 或 UNSPLASH_ACCESS_KEY（环境变量或 ~/.ylwrite-mcp/config.json）。",
+    {
+      query: z.string().min(1).describe("搜索关键词（英文效果最佳，如 asian woman 28yo bob hair editorial portrait）"),
+      provider: z.enum(["auto", "pexels", "unsplash"]).default("auto").describe("图库来源（默认 auto，优先 Pexels）"),
+      perPage: z.number().int().min(1).max(20).default(6).describe("返回条数（默认 6，上限 20）"),
+      orientation: z.enum(["portrait", "landscape", "square"]).optional().describe("可选，构图方向（人像参考推荐 portrait）"),
+    },
+    async (input) => {
+      try {
+        const result = await searchReferences(input);
+        return okJson(result);
       } catch (err) {
         return errText(err);
       }

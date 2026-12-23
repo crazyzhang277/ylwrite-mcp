@@ -29,6 +29,10 @@ description: Upload reference images and generate single or batch AI images (inc
   - 推荐 16:9 **纯白实色不透明背景（#FFFFFF，严禁透明背景/棋盘格）**：**左区约 34% 正面胸像特写**（锁定五官/发型/眼神，底边直切、完整双肩与左右留白）+ **右区等比例全身正/侧/背三视图**（无分割线/无边框/无标注文字）。
   - **分区打光**：左区胸像用柔和定向主光保立体五官，右区三视图用均匀正交平光保比例与抠图干净。
   - **景别裁剪**：后续写手部/眼神特写分镜时**不要塞入全身服饰描述**，防止模型强行塞全身破坏构图。
+- **找参考图融脸 → 原创角色母图**：
+  1. 根据人设提取英文关键词（年龄/人种/脸型/发型/气质/光影），调用 `ylwrite_search_references`（默认 `perPage: 6`，人像用 `orientation: "portrait"`），列出候选图链接与简述**请用户挑选 2–3 张**（若未配置图库 API Key，提示用户在 `~/.ylwrite-mcp/config.json` 填 `pexelsApiKey` 或 `unsplashAccessKey`，或直接发本地参考图/URL）。
+  2. 用 `ylwrite_download_image` 将选中参考图按有序短名（如 `ref-01-骨相`）下载到本地，避免远程链接失效或被防盗链拦截。
+  3. 调 `ylwrite_generate_image` 将这 2–3 张图传入 `referenceImages` 走 `/edit`，**拆解特征融合成全新原创角色**（严禁单图照搬真人/明星脸）：`图1=提取眉眼与脸型骨相，图2=提取发型与发色，图3=提取气质与服装剪影；自然融合为一名全新原创角色，输出 16:9 纯白实色不透明背景（#FFFFFF）左胸像 + 右全身三视图`。
 - **场景图 / 场景母图（空镜参考图）**：
   1. **母图定位**：每个重要场景先出 1 张高信息量、结构稳定的「场景母图」，供后续多机位、日夜变体与角色入镜复用（`referenceImages`）。
   2. **提示词要素**：默认**纯空镜/无人**；写死**具体年代地域**、**3–5 个实体地标锚点**、前/中/后景布局、硬装材质（墙/地/顶/门窗）、家具灯具款式、磨损档位与固定光源；优先 **16:9 广角全景/平视或微俯 3/4 透视**。
@@ -56,6 +60,7 @@ description: Upload reference images and generate single or batch AI images (inc
 - `ylwrite_generate_image`: `{ prompt, model?, aspectRatio? (default "16:9"), size?, quality? (default "medium"), count?: 1..4 (default 1), referenceImages?: string[], outputDir?, fileName?, download?: boolean (default true), timeoutSec?: 15..300 (default 180) }`
 - `ylwrite_list_images`: `{ pageNo?: int>=1 (default 1), pageSize?: 1..50 (default 10), query?: string, status?: int }`
 - `ylwrite_upload_image`: `{ filePath }`
+- `ylwrite_search_references`: `{ query, provider?: "auto"|"pexels"|"unsplash" (default "auto"), perPage?: 1..20 (default 6), orientation?: "portrait"|"landscape"|"square" }`
 - `ylwrite_download_image`: `{ url, outputDir?, fileName? }`
 - `ylwrite_list_models`: `{}`
 - `ylwrite_auth_status`: `{ verify?: boolean (default true) }`

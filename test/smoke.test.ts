@@ -15,6 +15,7 @@ import {
   unwrapApi,
   uploadReferenceImage,
 } from "../src/modules/ai-image.js";
+import { loadReferenceKeys, searchReferences } from "../src/modules/references.js";
 import { parseBatchItems } from "../src/tools/register.js";
 import { buildCookieHeader, loadSession, saveSession, summarizeSession } from "../src/session.js";
 
@@ -432,4 +433,93 @@ test("listImageModels caches per client and generateImageSync forwards custom fi
   await generateImageSync(mockClient, { prompt: "hi", fileName: "01-新娘", timeoutSec: 15 }, 1);
   assert.equal(modelCalls, 1);
   assert.equal(savedFileName, "01-新娘");
+});
+
+test("searchReferences queries Pexels and Unsplash APIs and handles missing keys", async () => {
+  await assert.rejects(
+    searchReferences({ query: "portrait" }, { keys: {} }),
+    /PEXELS_API_KEY/,
+  );
+
+  const pexelsCalls: Array<{ url: string; auth: string }> = [];
+  const pexelsRes = await searchReferences(
+    { query: "woman bob hair", perPage: 3, orientation: "portrait" },
+    {
+      keys: { pexelsApiKey: "px-test-key" },
+      fetchImpl: (async (url: string | URL, init?: RequestInit) => {
+        pexelsCalls.push({
+          url: String(url),
+          auth: String((init?.headers as Record<string, string>)?.Authorization),
+        });
+        return new Response(
+          JSON.stringify({
+            total_results: 42,
+            photos: [
+              {
+                id: 101,
+                width: 2000,
+                height: 3000,
+                alt: "studio portrait",
+                photographer: "Alice",
+                url: "https://www.pexels.com/photo/101/",
+                src: { medium: "https://img/med.jpg", large2x: "https://img/l2x.jpg" },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(pexelsRes.provider, "pexels");
+  assert.equal(pexelsRes.total, 42);
+  assert.equal(pexelsRes.items[0].downloadUrl, "https://img/l2x.jpg");
+  assert.equal(pexelsCalls[0].auth, "px-test-key");
+  assert.match(pexelsCalls[0].url, /orientation=portrait/);
+
+  let unsplashUrl = "";
+  let unsplashAuth = "";
+  const unsplashRes = await searchReferences(
+    { query: "man suit", provider: "unsplash", orientation: "square" },
+    {
+      keys: { unsplashAccessKey: "un-test-key" },
+      fetchImpl: (async (url: string | URL, init?: RequestInit) => {
+        unsplashUrl = String(url);
+        unsplashAuth = String((init?.headers as Record<string, string>)?.Authorization);
+        return new Response(
+          JSON.stringify({
+            total: 9,
+            results: [
+              {
+                id: "u1",
+                width: 1000,
+                height: 1000,
+                alt_description: "suit portrait",
+                user: { name: "Bob" },
+                links: { html: "https://unsplash.com/photos/u1" },
+                urls: { small: "https://u/small.jpg", regular: "https://u/reg.jpg" },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    },
+  );
+  assert.equal(unsplashRes.provider, "unsplash");
+  assert.equal(unsplashAuth, "Client-ID un-test-key");
+  assert.match(unsplashUrl, /orientation=squarish/);
+  assert.equal(unsplashRes.items[0].photographer, "Bob");
+
+  // loadReferenceKeys reads config.json cleanly when present.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ylwrite-cfg-"));
+  const cfgPath = path.join(dir, "config.json");
+  try {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(cfgPath, JSON.stringify({ pexelsApiKey: "from-file" }), "utf8");
+    const keys = await loadReferenceKeys(cfgPath);
+    assert.equal(keys.pexelsApiKey, "from-file");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

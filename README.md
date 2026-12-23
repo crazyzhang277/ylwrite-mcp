@@ -67,6 +67,7 @@ npm run login
 - `ylwrite_auth_status`：检查本地凭证并向后端校验 Token 是否有效（已脱敏）
 - `ylwrite_list_models`：查询可用图像模型和默认比例尺寸映射
 - `ylwrite_list_images`：分页查看历史生图记录与 OSS 图片 URL（支持 `query` 关键词和 `status` 状态过滤）
+- `ylwrite_search_references`：通过 Pexels / Unsplash 官方 API 按关键词搜索高清参考图（免爬虫风控，配合 `/edit` 特征融合生成原创角色母图）
 - `ylwrite_upload_image`：上传本地参考图（`multipart/form-data`，字段 `file`），返回 OSS URL
 - `ylwrite_download_image`：将图片 URL 下载到本地目录（不向第三方 OSS 发送登录 Token）
 - `ylwrite_generate_image`：纯同步单组生图/改图（默认 `quality: "medium"`，支持自定义 `fileName`；传入 `referenceImages` 自动上传并切到 `/edit`）
@@ -97,6 +98,8 @@ npm run login
 - `YLWRITE_AUTO_UPDATE`：设为 `0` 关闭自动后台更新（默认开启）
 - `YLWRITE_STATE_DIR`：自定义更新状态与日志目录（默认 `~/.ylwrite-mcp`）
 - `YLWRITE_SESSION_FILE`：自定义凭证文件路径（默认 `~/.ylwrite-mcp/session.json`）
+- `YLWRITE_CONFIG_FILE`：自定义参考图 API 配置文件路径（默认 `~/.ylwrite-mcp/config.json`，支持 `pexelsApiKey` / `unsplashAccessKey`）
+- `PEXELS_API_KEY` / `UNSPLASH_ACCESS_KEY`：参考图图库免费 API Key（环境变量优先于 `config.json`；二者填其一即可）
 - `YLWRITE_OUTPUT_DIR`：自定义图片下载目录（默认 `~/.ylwrite-mcp/outputs`）
 
 ## 开发与测试
