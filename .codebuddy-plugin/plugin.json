@@ -1,0 +1,13 @@
+{
+  "name": "ylwrite",
+  "description": "Control ylwrite.com (/aiImage) over authenticated HTTP APIs: character sheets, scene master plates, prop three-views, multi-library reference search & face-blending, image-to-image edits, and batch generation.",
+  "version": "0.10.0",
+  "mcpServers": {
+    "ylwrite": {
+      "command": "node",
+      "args": [
+        "${CODEBUDDY_PLUGIN_ROOT}/scripts/auto-update-start.mjs"
+      ]
+    }
+  }
+}

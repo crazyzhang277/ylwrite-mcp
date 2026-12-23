@@ -43,15 +43,11 @@ npm install   # prepare 脚本会自动执行 tsc 构建 dist/
 
 `mcp_config.json` 使用 `${PLUGIN_ROOT}/scripts/auto-update-start.mjs`，零硬编码路径，开箱即用。
 
-### 2. 作为通用 stdio MCP Server（Cursor / Claude Desktop / Cline 等）
+### 2. 接入 WorkBuddy / CodeBuddy
 
-```bash
-git clone https://github.com/crazyzhang277/ylwrite-mcp.git
-cd ylwrite-mcp
-npm install
-```
+**方式 A（MCP 配置文件，最稳）：**
 
-在客户端 MCP 配置中添加（将 `<path-to-ylwrite-mcp>` 替换为实际目录）：
+将下面内容合并到 `~/.workbuddy/mcp.json`（注意文件名是 `mcp.json`，没有点号）：
 
 ```json
 {
@@ -63,6 +59,57 @@ npm install
   }
 }
 ```
+
+保存后重启 WorkBuddy，在右上角 **连接器管理** 中找到 `ylwrite`，点击 **信任** 并开启开关。
+
+**方式 B（原生插件目录加载）：** 仓库已内置 `.codebuddy-plugin/plugin.json` 和 `skills/ylwrite/SKILL.md`，可直接通过 `--plugin-dir <path-to-ylwrite-mcp>` 调试或安装。
+
+### 3. 接入豆包桌面端
+
+打开豆包客户端 → **连接器 / 插件管理** → **手动添加（本地命令 / stdio）**：
+
+- **名称**：`ylwrite`
+- **传输方式**：`stdio`
+- **命令 (Command)**：`node`
+- **参数 (Args)**：`<path-to-ylwrite-mcp>/scripts/auto-update-start.mjs`
+
+或直接导入 JSON（支持 JSON 配置入口时）：
+
+```json
+{
+  "mcpServers": {
+    "ylwrite": {
+      "command": "node",
+      "args": ["<path-to-ylwrite-mcp>/scripts/auto-update-start.mjs"]
+    }
+  }
+}
+```
+
+> 保存后完全重启豆包客户端生效。同时可将 `skills/ylwrite/SKILL.md` 的内容贴进自定义 Agent / 技能指令里，让模型自动按「纯白底母图 + 场景装修锚点 + 道具三视图 + 批量并发」规范调用工具。
+
+### 4. 接入任意其他 MCP 客户端（Cursor / Claude Desktop / Cline / Trae / Cherry Studio 等）
+
+```bash
+git clone https://github.com/crazyzhang277/ylwrite-mcp.git
+cd ylwrite-mcp
+npm install
+```
+
+在客户端 MCP 配置中添加（将 `<path-to-ylwrite-mcp>` 替换为实际路径）：
+
+```json
+{
+  "mcpServers": {
+    "ylwrite": {
+      "command": "node",
+      "args": ["<path-to-ylwrite-mcp>/scripts/auto-update-start.mjs"]
+    }
+  }
+}
+```
+
+> 仅支持 Skills / 自定义指令但不支持 MCP 的对话端，可只复用 `skills/ylwrite/SKILL.md` 中的提示词工艺规范；需要实际代调 `ylwrite.com` 出图时，宿主需支持 `stdio` MCP。
 
 ## 首次登录与图库配置
 
