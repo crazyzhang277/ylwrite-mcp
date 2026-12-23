@@ -40,6 +40,9 @@ test("session save/load/summarize masks secrets and filters expired cookies", as
 
     const loaded = await loadSession(file);
     assert.ok(loaded);
+    if (!process.env.YLWRITE_OUTPUT_DIR) {
+      assert.equal(DEFAULT_OUTPUT_DIR, path.join(os.homedir(), "Downloads"));
+    }
     assert.equal(
       buildCookieHeader(loaded, new URL("https://www.ylwrite.com/api/image")),
       "sid=super-secret-value",
