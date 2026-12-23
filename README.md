@@ -139,9 +139,9 @@ npm run login
 }
 ```
 
-- Unsplash：https://unsplash.com/developers（建应用后取 **Access Key**）
-- Pixabay：https://pixabay.com/api/docs/（登录后在 Parameters 栏直接复制 `key`）
-- Pexels：https://www.pexels.com/api/（若暂停新发 Key 可先忽略）
+- Unsplash：[https://unsplash.com/developers](https://unsplash.com/developers) （建应用后取 **Access Key**）
+- Pixabay：[https://pixabay.com/api/docs/](https://pixabay.com/api/docs/) （登录后在 Parameters 栏直接复制 `key`）
+- Pexels：[https://www.pexels.com/api/](https://www.pexels.com/api/) （若暂停新发 Key 可先忽略）
 
 ## MCP 工具一览（共 8 个）
 
